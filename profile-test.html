@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile API Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        button {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover { background: #059669; }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+        .success { color: #10b981; }
+        .error { color: #ef4444; }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Profile API Tester</h1>
+    
+    <div class="card">
+        <h2>Step 1: Get Your Token</h2>
+        <p>Login to your app first, then copy the token from localStorage:</p>
+        <button onclick="getToken()">Get Token from Storage</button>
+        <input type="text" id="token" placeholder="Paste your access token here">
+    </div>
+
+    <div class="card">
+        <h2>Step 2: Test Profile API</h2>
+        <button onclick="testProfile()">Test Profile Endpoint</button>
+        <div id="result"></div>
+    </div>
+
+    <div class="card">
+        <h2>Debug Info</h2>
+        <pre id="debug"></pre>
+    </div>
+
+    <script>
+        // Get token from localStorage (if accessible)
+        function getToken() {
+            try {
+                const token = localStorage.getItem('access');
+                if (token) {
+                    document.getElementById('token').value = token;
+                    log('✅ Token found!');
+                } else {
+                    log('❌ No token found. Please login first.');
+                }
+            } catch (e) {
+                log('❌ Error accessing localStorage: ' + e.message);
+            }
+        }
+
+        // Test the profile API
+        async function testProfile() {
+            const token = document.getElementById('token').value.trim();
+            const resultDiv = document.getElementById('result');
+            const debugDiv = document.getElementById('debug');
+            
+            if (!token) {
+                resultDiv.innerHTML = '<p class="error">❌ Please enter a token</p>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<p>🔄 Testing...</p>';
+            debugDiv.textContent = '';
+
+            try {
+                const response = await fetch('http://localhost:8000/api/auth/profile/', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ SUCCESS! API is working!</p>
+                        <h3>Profile Data:</h3>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    log('✅ Profile API test successful');
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ API returned error: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    log(`❌ Error: ${response.status} - ${JSON.stringify(data)}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <p class="error">❌ Network Error: ${error.message}</p>
+                    <p>Make sure the backend server is running on http://localhost:8000</p>
+                `;
+                log(`❌ Network error: ${error.message}`);
+            }
+        }
+
+        function log(message) {
+            const debugDiv = document.getElementById('debug');
+            const timestamp = new Date().toLocaleTimeString();
+            debugDiv.textContent += `[${timestamp}] ${message}\n`;
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            log('Page loaded. Click "Get Token" to start.');
+        });
+    </script>
+</body>
+</html>
